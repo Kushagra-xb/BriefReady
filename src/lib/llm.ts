@@ -38,7 +38,7 @@ export interface BriefProvider {
   generateBrief(requestText: string): Promise<ProviderResult>;
 }
 
-const DEFAULT_GEMINI_MODEL = "gemini-2.5-flash";
+const DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite";
 const REQUEST_TIMEOUT_MS = 18_000;
 
 const SYSTEM_INSTRUCTION = `You are BriefReady, a strict project brief analyst.
