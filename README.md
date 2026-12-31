@@ -1,32 +1,50 @@
 # BriefReady
 
-Vague request in. Honest brief out. No silent guessing.
+Vague request in. Honest brief out.
 
 **Team:** K Quad | CodeOfDuty Hackathon, Round 2
 
 ## Problem
-Project requests often miss pages, features, content, deadline or definition of done. Guessing leads to rework.
+Client requests often miss features, content, deadlines or a definition of done. Guessing leads to rework.
 
-## Core workflow
-1. Paste the client's request
-2. Review Confirmed, Unclear and Missing points with quotes
-3. Edit the brief and deliverables checklist
-4. Copy the brief and client questions
+## Features
+- Paste a request (or try the sample) and generate a brief
+- Confirmed, Unclear and Missing points, with source quotes
+- Deliverables checklist and client questions
+- Edit, add and delete items
+- Drafts saved in the browser (localStorage)
+- Copy the brief or questions as Markdown
+- No login
 
-Status: in development
+## How it works
+With a Gemini API key, the server asks Gemini for a structured brief. Without one, or if Gemini fails, a rule-based parser ("Basic mode") is used. Confirmed quotes are checked against the original text.
 
 ## Tech stack
-React (Vite), JavaScript, CSS, rule-based parser
+Next.js, React, TypeScript, Tailwind CSS, Zod, Gemini API
 
 ## Run locally
+```bash
 npm install
+cp .env.example .env.local   # add GEMINI_API_KEY (optional)
 npm run dev
+```
+Open http://localhost:3000. Tests: `npm test`
 
 ## Live demo
 Link: to be added
 
+## Known limitations
+- Some vague wording can still appear under Confirmed
+- Some negations (e.g. "No payments for now") can be missed
+- Deadline detection is unreliable
+- Basic mode works with English only
+- Quote checking does not verify the AI's rewritten requirement text
+
+## Changes from Round 1
+Moved from React (Vite) with a rule-based parser to Next.js and TypeScript, with optional Gemini support and the rule-based parser as fallback.
+
 ## Round 3 improvements
-1. Reply-code merge ("1C, 2A")
+1. Reply-code merge ("1C, 2A" updates the brief)
 2. Separate requirement checks for website, app and design projects
 3. Detect changes and conflicts from new client messages
 
@@ -37,4 +55,4 @@ Link: to be added
 - Kalpit: QA and testing
 
 ## AI disclosure
-Claude (Anthropic) was used for planning and development help.
+Claude (Anthropic) was used for planning, code review and development help. Gemini API is used inside the app. Other AI coding tools used: Antigravity
