@@ -17,7 +17,7 @@ export const MISSING_DECISION_CATEGORIES = [
 ] as const;
 
 export const STORAGE_KEYS = {
-  drafts: "brieflens.drafts.v1",
-  activeDraftId: "brieflens.activeDraftId.v1",
-  theme: "brieflens.theme.v1",
+  drafts: "briefready.drafts.v1",
+  activeDraftId: "briefready.activeDraftId.v1",
+  theme: "briefready.theme.v1",
 } as const;

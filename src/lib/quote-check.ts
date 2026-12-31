@@ -144,7 +144,7 @@ export function findQuoteRange(
 }
 
 /**
- * Enforces the BriefLens trust rule:
+ * Enforces the BriefReady trust rule:
  * Every confirmed requirement must carry a verifiable contiguous quote from `originalRequest`.
  * Any item whose quote cannot be matched is demoted to `unclearWording`.
  */

@@ -13,7 +13,7 @@ export function briefToMarkdown(brief: ProjectBrief): string {
   lines.push(`# ${brief.title}`);
   lines.push("");
   lines.push(
-    `*Generated with BriefLens · Mode: ${brief.mode === "ai" ? `AI (${brief.model ?? "Gemini"})` : "Basic mode (rule-based)"} · Verified quotes: ${brief.stats.verifiedQuotes}${brief.stats.movedToUnclear > 0 ? ` · Moved to Unclear: ${brief.stats.movedToUnclear}` : ""}*`,
+    `*Generated with BriefReady · Mode: ${brief.mode === "ai" ? `AI (${brief.model ?? "Gemini"})` : "Basic mode (rule-based)"} · Verified quotes: ${brief.stats.verifiedQuotes}${brief.stats.movedToUnclear > 0 ? ` · Moved to Unclear: ${brief.stats.movedToUnclear}` : ""}*`,
   );
   lines.push("");
 

@@ -18,15 +18,15 @@ const VAGUE_PATTERNS: VaguePattern[] = [
     reason: "Timeline is subjective — replace with an exact launch date or milestone.",
   },
   {
-    regex: /\b(?:modern|clean|minimal|sleek|premium|cool|fresh|professional|beautiful|nice)\s*(?:look|design|ui|feel|aesthetic|site|app|branding)?\b/i,
+    regex: /\b(?:modern|clean|minimal|sleek|premium|cool|fresh|professional|beautiful|nice)(?:\s+(?:look|design|ui|feel|aesthetic|site|app|branding))?\b/i,
     reason: "Subjective visual description — needs reference links or brand guidelines.",
   },
   {
-    regex: /\b(?:like\s+[A-Z][\w\s&+-]{1,25}(?:\s+meets\s+[A-Z][\w\s&+-]{1,25})?)\b/,
+    regex: /\blike\s+[A-Z][\w\s&+-]{1,25}(?:\s+meets\s+[A-Z][\w\s&+-]{1,25})?\b/,
     reason: "Analogy leaves scope open — specify which exact flows to borrow and what to skip.",
   },
   {
-    regex: /\b(?:not sure|maybe|probably|might|possibly|later|eventually|TBD|to be decided)\b[^.?!;\n]{0,60}/i,
+    regex: /\b(?:not sure|not certain|not clear|maybe|probably|might|possibly|perhaps|later|eventually|TBD|to be decided|ideally|if possible|would be nice|nice to have)\b/i,
     reason: "Decision is still tentative — confirm whether it belongs in v1 or later.",
   },
   {
@@ -92,7 +92,7 @@ const DECISION_CHECKS: DecisionCheck[] = [
     category: "Auth & Roles",
     topic: "Accounts, login & permissions",
     detail: "Authentication requirements and role permissions are unspecified.",
-    presentRegex: /\b(?:sso|oauth|magic link|email\/password|no login|guest checkout|rbac|role[- ]based)\b/i,
+    presentRegex: /\b(?:sso|oauth|magic link|email\/password|no login|(?:don'?t|do not|won'?t|will not)\s+need\s+(?:a\s+|any\s+)?login|without\s+(?:a\s+|any\s+)?login|guest checkout|rbac|role[- ]based)\b/i,
     question: "Do users need accounts/login, and what distinct permission levels (admin, staff, customer) are required?",
   },
   {
@@ -121,6 +121,14 @@ const DECISION_CHECKS: DecisionCheck[] = [
 const REQUIREMENT_VERB_REGEX =
   /\b(?:need|needs|want|wants|must|should|require|requires|build|create|allow|lets?|enable|support|include|show|send|track|manage|book|schedule|accept|collect|export|import|upload|search|filter|notify|display|handle)\b/i;
 
+// Explicit scope exclusions / negations (avoids matching hyphenated terms like "no-show"
+// or hedges like "not sure" / "not certain").
+const EXCLUSION_REGEX =
+  /\b(?:no\s+(?!show\b|-\w)[a-z]|none\b|never\b|without\b|don'?t\b|do not\b|doesn'?t\b|does not\b|won'?t\b|will not\b|can'?t\b|cannot\b|shouldn'?t\b|should not\b|not\s+(?:needed|required|included|in scope|now|for now)\b|out of scope\b|exclud(?:e|ed|ing)\b|skip\b)/i;
+
+const CLAUSE_SPLIT_REGEX =
+  /\s+[—–-]\s+|\s*;\s*|,\s+(?:and|but|while|plus|also|however|though|except)\s+|\s+(?:and|but|however)\s+(?=(?:a|an|we|our|they|users?|patients?|customers?|clients?|staff|admin|front desk|it|there|please|no|don'?t|do not|never|won'?t|will not|without|maybe|later|possibly|perhaps|not sure|keep|avoid|skip|exclude)\b)/i;
+
 function makeId(prefix: string, idx: number): string {
   return `${prefix}-${idx}-${Math.random().toString(36).slice(2, 8)}`;
 }
@@ -129,7 +137,14 @@ function splitSentences(text: string): string[] {
   return text
     .split(/(?<=[.!?])\s+|\n+/)
     .map((s) => s.trim())
-    .filter((s) => s.length >= 10);
+    .filter((s) => s.length >= 6);
+}
+
+function splitClauses(sentence: string): string[] {
+  return sentence
+    .split(CLAUSE_SPLIT_REGEX)
+    .map((part) => part.replace(/^[,;:\s]+|[\s,;:.!?]+$/g, "").trim())
+    .filter((part) => part.length >= 4);
 }
 
 function deriveTitle(originalRequest: string): string {
@@ -141,15 +156,30 @@ function deriveTitle(originalRequest: string): string {
   return capped.charAt(0).toUpperCase() + capped.slice(1);
 }
 
-function summarizeRequirement(sentence: string): string {
-  const trimmed = sentence.replace(/\s+/g, " ").trim();
+function summarizeRequirement(clause: string): string {
+  const trimmed = clause.replace(/\s+/g, " ").trim();
   return trimmed.length > 180 ? `${trimmed.slice(0, 177).trim()}...` : trimmed;
+}
+
+function findVagueMatches(clause: string): { phrase: string; reason: string }[] {
+  const hits: { phrase: string; reason: string }[] = [];
+  for (const pattern of VAGUE_PATTERNS) {
+    const m = clause.match(pattern.regex);
+    if (m && m[0]) {
+      const phrase = m[0].trim();
+      if (phrase.length >= 3) {
+        hits.push({ phrase, reason: pattern.reason });
+      }
+    }
+  }
+  return hits;
 }
 
 /**
  * Deterministic rule-based brief generator ("Basic mode").
  * Used when the Gemini API key is missing, rate-limited, or fails validation after retry.
- * Still enforces the exact same quote verification step.
+ * Splits sentences into clauses so vague, hedged, or open-ended wording never enters Confirmed,
+ * while preserving explicit negations as exclusions with exact original substrings.
  */
 export function buildBasicBrief(
   originalRequest: string,
@@ -160,34 +190,46 @@ export function buildBasicBrief(
   const rawUnclear: { phrase: string; reason: string }[] = [];
   const seenPhrases = new Set<string>();
 
+  const pushUnclear = (phrase: string, reason: string) => {
+    const clean = phrase.trim();
+    if (clean.length < 3) return;
+    const key = clean.toLowerCase();
+    if (seenPhrases.has(key)) return;
+    seenPhrases.add(key);
+    rawUnclear.push({ phrase: clean, reason });
+  };
+
   for (const sentence of sentences) {
-    let matchedVague = false;
-    for (const pattern of VAGUE_PATTERNS) {
-      const m = sentence.match(pattern.regex);
-      if (m && m[0]) {
-        matchedVague = true;
-        const phrase = m[0].trim();
-        const key = phrase.toLowerCase();
-        if (phrase.length >= 3 && !seenPhrases.has(key)) {
-          seenPhrases.add(key);
-          rawUnclear.push({ phrase, reason: pattern.reason });
+    const clauses = splitClauses(sentence);
+    for (const clause of clauses) {
+      const vagueHits = findVagueMatches(clause);
+
+      // Core rule: any clause with subjective, hedged, or open-ended text goes to Unclear — never Confirmed.
+      if (vagueHits.length > 0) {
+        for (const hit of vagueHits) {
+          pushUnclear(hit.phrase, hit.reason);
         }
+        continue;
       }
-    }
 
-    const looksConcrete = REQUIREMENT_VERB_REGEX.test(sentence);
-    const heavilyHedged = /\b(?:not sure|maybe|probably|might)\b/i.test(sentence);
+      // Explicit negations / exclusions stay in Confirmed with their negative wording preserved.
+      if (EXCLUSION_REGEX.test(clause)) {
+        if (rawConfirmed.length < 12) {
+          rawConfirmed.push({
+            text: `Explicit exclusion: ${summarizeRequirement(clause)}`,
+            sourceQuote: clause,
+          });
+        }
+        continue;
+      }
 
-    if (looksConcrete && !heavilyHedged && rawConfirmed.length < 8) {
-      rawConfirmed.push({
-        text: summarizeRequirement(sentence),
-        sourceQuote: sentence,
-      });
-    } else if (heavilyHedged && !matchedVague) {
-      rawUnclear.push({
-        phrase: sentence.slice(0, 140).trim(),
-        reason: "Sentence contains tentative language — confirm whether this is in scope for v1.",
-      });
+      // Only concrete, non-vague, non-hedged clauses with an action/requirement verb are Confirmed.
+      if (REQUIREMENT_VERB_REGEX.test(clause) && rawConfirmed.length < 12) {
+        rawConfirmed.push({
+          text: summarizeRequirement(clause),
+          sourceQuote: clause,
+        });
+      }
     }
   }
 

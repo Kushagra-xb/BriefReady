@@ -15,7 +15,7 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "BriefLens — Turn vague client requests into reviewable project briefs",
+  title: "BriefReady — Turn vague client requests into reviewable project briefs",
   description:
     "Paste any messy client request and get an editable project brief separating quote-verified requirements from unclear wording, missing decisions, deliverables, and client questions.",
 };
@@ -23,7 +23,7 @@ export const metadata: Metadata = {
 const themeInitScript = `
 (function() {
   try {
-    var saved = localStorage.getItem('brieflens.theme.v1');
+    var saved = localStorage.getItem('briefready.theme.v1');
     var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
     if (saved === 'dark' || (!saved && prefersDark)) {
       document.documentElement.classList.add('dark');

@@ -1,5 +1,5 @@
-import { BriefLensApp } from "@/components/BriefLensApp";
+import { BriefReadyApp } from "@/components/BriefReadyApp";
 
 export default function HomePage() {
-  return <BriefLensApp />;
+  return <BriefReadyApp />;
 }

@@ -116,4 +116,79 @@ describe("verifyBriefQuotes", () => {
     assert.ok(brief.missingDecisions.length >= 1);
     assert.ok(brief.clientQuestions.length >= 1);
   });
+
+  it("buildBasicBrief keeps vague, hedged, and open-ended clauses out of Confirmed", () => {
+    const request = [
+      "We want a modern, premium booking app that feels effortless.",
+      "Patients should book or reschedule a 45-minute appointment.",
+      "We also need automated SMS reminders 24 hours before each session and a simple dashboard where our front desk can mark patients as checked in or no-show.",
+      "Maybe later we can add video guides, not sure yet.",
+      "Need this ASAP and please keep it affordable.",
+      "Let me know what else you need, etc.",
+    ].join(" ");
+
+    const brief = buildBasicBrief(request, "Basic mode test");
+    const forbidden = /\b(?:modern|premium|effortless|asap|affordable|maybe|not sure|simple|etc)\b/i;
+
+    for (const req of brief.confirmedRequirements) {
+      assert.ok(
+        !forbidden.test(req.sourceQuote),
+        `Vague/hedged quote leaked into Confirmed: ${req.sourceQuote}`,
+      );
+      assert.ok(
+        request.includes(req.sourceQuote),
+        `Confirmed quote is not an exact substring: ${req.sourceQuote}`,
+      );
+    }
+
+    assert.ok(
+      brief.confirmedRequirements.some((r) =>
+        r.sourceQuote.includes("book or reschedule a 45-minute appointment"),
+      ),
+    );
+    assert.ok(
+      brief.confirmedRequirements.some((r) =>
+        r.sourceQuote.includes("automated SMS reminders 24 hours before each session"),
+      ),
+    );
+    assert.ok(
+      !brief.confirmedRequirements.some((r) =>
+        r.text.startsWith("Explicit exclusion:"),
+      ),
+      "hyphenated 'no-show' must not be treated as a negation",
+    );
+
+    for (const u of brief.unclearWording) {
+      assert.ok(
+        request.includes(u.phrase),
+        `Unclear phrase is not an exact substring: ${u.phrase}`,
+      );
+    }
+  });
+
+  it("buildBasicBrief preserves negations as explicit exclusions in Confirmed", () => {
+    const request =
+      "We need a public menu page for our bakery. No payments for now. We don't need a login.";
+    const brief = buildBasicBrief(request, "Basic mode test");
+
+    const noPayments = brief.confirmedRequirements.find((r) =>
+      r.sourceQuote.includes("No payments for now"),
+    );
+    const noLogin = brief.confirmedRequirements.find((r) =>
+      r.sourceQuote.includes("We don't need a login"),
+    );
+
+    assert.ok(noPayments, "expected 'No payments for now' in Confirmed");
+    assert.match(noPayments.text, /explicit exclusion/i);
+    assert.match(noPayments.text, /No payments for now/);
+
+    assert.ok(noLogin, "expected 'We don't need a login' in Confirmed");
+    assert.match(noLogin.text, /explicit exclusion/i);
+    assert.match(noLogin.text, /don't need a login/i);
+
+    assert.ok(
+      !brief.missingDecisions.some((m) => m.category === "Auth & Roles"),
+      "explicit 'We don't need a login' should satisfy Auth & Roles check",
+    );
+  });
 });

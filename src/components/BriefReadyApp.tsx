@@ -28,7 +28,7 @@ import {
 } from "./OriginalRequestPanel";
 import { ThemeToggle } from "./ThemeToggle";
 
-export function BriefLensApp() {
+export function BriefReadyApp() {
   const [input, setInput] = useState("");
   const [brief, setBrief] = useState<ProjectBrief | null>(null);
   const [drafts, setDrafts] = useState<ProjectBrief[]>([]);
@@ -223,7 +223,7 @@ export function BriefLensApp() {
               </svg>
             </span>
             <span className="text-[15px] font-semibold tracking-tight text-zinc-950 dark:text-zinc-50">
-              BriefLens
+              BriefReady
             </span>
           </button>
 
@@ -412,7 +412,7 @@ export function BriefLensApp() {
                 Turn vague client requests into reviewable briefs.
               </h1>
               <p className="max-w-2xl text-sm leading-relaxed text-zinc-600 dark:text-zinc-400 sm:text-[15px]">
-                Paste an email, message, or call note. BriefLens separates confirmed requirements from unclear wording and missing decisions — and checks every source quote verbatim.
+                Paste an email, message, or call note. BriefReady separates confirmed requirements from unclear wording and missing decisions — and checks every source quote verbatim.
               </p>
             </div>
 
