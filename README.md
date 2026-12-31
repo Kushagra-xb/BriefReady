@@ -39,6 +39,7 @@ Link: https://briefready-one-pearl.vercel.app/
 - Tentative lines like "We may add a blog" can be left out of the brief
 - Basic mode works with English only
 - Quote checking does not verify the AI's rewritten requirement text
+- - Basic mode can drop a real requirement that contains a vague word (e.g. "simple dashboard")
 
 ## Changes from Round 1
 Moved from React (Vite) with a rule-based parser to Next.js and TypeScript, with optional Gemini support and the rule-based parser as fallback.
