@@ -31,7 +31,7 @@ npm run dev
 Open http://localhost:3000. Tests: `npm test`
 
 ## Live demo
-Link: to be added
+Link: https://briefready-one-pearl.vercel.app/
 
 ## Known limitations
 - Some vague wording can still appear under Confirmed
