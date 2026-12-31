@@ -34,9 +34,9 @@ Open http://localhost:3000. Tests: `npm test`
 Link: https://briefready-one-pearl.vercel.app/
 
 ## Known limitations
-- Some vague wording can still appear under Confirmed
-- Some negations (e.g. "No payments for now") can be missed
-- Deadline detection is unreliable
+
+- Phrases like "like my friend's" can appear under Confirmed
+- Tentative lines like "We may add a blog" can be left out of the brief
 - Basic mode works with English only
 - Quote checking does not verify the AI's rewritten requirement text
 
